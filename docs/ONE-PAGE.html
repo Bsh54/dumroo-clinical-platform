@@ -1,0 +1,73 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Mini Clinical Data Platform - one page</title>
+<style>
+  @page { size: A4; margin: 12mm 13mm; }
+  body { font-family: "Liberation Sans", Arial, sans-serif; font-size: 8.9pt; line-height: 1.22; color: #111; }
+  h1 { font-size: 15pt; margin: 0 0 3pt; }
+  h2 { font-size: 10.2pt; margin: 7pt 0 2pt; }
+  p { margin: 2pt 0; }
+  ul { margin: 2pt 0 2pt 14pt; padding: 0; }
+  li { margin: 1pt 0; }
+  table { width: 100%; border-collapse: collapse; font-size: 8.5pt; margin: 2pt 0; }
+  th, td { border: 1px solid #bbb; padding: 2pt 3pt; text-align: left; vertical-align: top; }
+  code { font-family: "Liberation Mono", monospace; font-size: 8.4pt; }
+</style>
+</head>
+<body>
+<h1>Mini Clinical Data Platform</h1>
+<p><b>One command:</b> <code>python run.py --data data --out out</code> turns the four Synthea CSV files into a clean, private SQLite store and answers the research question: <b>66 patients</b> aged 18+ at first metformin, with type 2 diabetes (SNOMED 44054006), and at least one HbA1c (LOINC 4548-4) above 5.7 % on a strictly later calendar day than the first metformin start.</p>
+
+<h2>Design</h2>
+<ul>
+<li><b>Ingest with a rejection log.</b> Every rejected or removed row goes to <code>rejects</code> with file, row number, reason, detail and the raw row. On the provided data: 3,539 patients kept, 35,874 conditions kept, 371,140 of 371,210 medications kept (70 <code>stop_before_start</code>), 1,478,879 of 1,480,409 observations kept (1,249 duplicates, 281 eGFR rows without height/weight).</li>
+<li><b>Normalize.</b> Dates become <code>YYYY-MM-DD</code>, taking the date part as written. Drug names are mapped from RxNorm codes to generic ingredients (161 codes, 8 manual overrides). Lab units are unified: HbA1c in %, globulin in g/L, liver enzymes in U/L, eGFR in mL/min/1.73 m2 (Mosteller BSA from the patient's latest height and weight). Blank STOP means ongoing; blank REASONCODE means no reason; blank UNITS is allowed for text and rejected for numeric rows.</li>
+<li><b>Privacy.</b> Patient, encounter and payer IDs become deterministic HMAC-SHA256 pseudonyms. Names, addresses, SSN, licence, passport, ZIP, city, state, county and coordinates are removed. No original identifier appears in any output. Bonus: <code>--shift-dates</code> shifts every date of a patient by the same offset across all four files; the answer stays 66.</li>
+<li><b>Query API.</b> Counts only, never individual records. Any count below 10 is refused. Complementary suppression hides a second cell when a published total would otherwise reveal the first. Every query is logged; a researcher can be given a budget. The HTTP API is standard-library only.</li>
+</ul>
+
+<h2>The research answer</h2>
+<p>215 patients have metformin, all adults and all type 2 diabetes. 206 have an HbA1c after the first metformin date; 66 of them have at least one value above 5.7 %. Four patients had a high HbA1c only on the same day and are excluded by the "later day" rule.</p>
+
+<h2>Bad inputs and how the pipeline responds</h2>
+<table>
+<tr><th>Bad input</th><th>Response</th></tr>
+<tr><td>HbA1c 58 <code>mmol/mol</code></td><td>converted to 7.45784 % and kept</td></tr>
+<tr><td>HbA1c -1 %</td><td>rejected: <code>negative_value</code></td></tr>
+<tr><td>condition date <code>2026-02-30</code></td><td>rejected: <code>invalid_start_date</code></td></tr>
+<tr><td>medication for an unknown patient</td><td>rejected: <code>unknown_patient</code></td></tr>
+<tr><td>exact duplicate observation</td><td>rejected: <code>duplicate</code></td></tr>
+<tr><td>query <code>age &gt;= 50</code> (5 patients)</td><td>refused: count below 10</td></tr>
+</table>
+<p>The research answer stays 66 on the broken copy.</p>
+
+<h2>Combined queries</h2>
+<p>A published total and all but one part reveal the hidden part by subtraction. Example: total 66, nonhispanic 60, hispanic 6. Publishing 60 reveals 6. Our query API applies complementary suppression: when one part is below 10, the smallest other part is hidden too. It also logs every query and can cap a researcher's query budget, so repeated overlapping queries can be reviewed. <code>pipeline/privacy.py</code> includes a direct subtraction attacker to test a table.</p>
+
+<h2>What we left out and why</h2>
+<ul>
+<li><b>Full OMOP CDM and FHIR:</b> too large for 24 hours; a four-table SQLite store with the same rules is enough for the question.</li>
+<li><b>Differential privacy noise:</b> minimum cell 10 plus complementary suppression is simpler to explain and defend. Laplace noise is the next step.</li>
+<li><b>Full LP attacker:</b> the direct subtraction check catches the common leak; an LP that bounds every hidden cell is the extension.</li>
+<li><b>Web UI:</b> the HTTP API is enough for the demo.</li>
+</ul>
+
+<h2>AI log</h2>
+<p>AI drafted the code, tests and this note. What it got wrong and what we changed:</p>
+<ul>
+<li>First negative-value rule rejected 482 legitimate T-scores; now code <code>38265-5</code> may be negative.</li>
+<li>First generic table kept "inert ingredients" and left 8 codes <code>UNKNOWN</code>; cleaned and added 8 manual overrides.</li>
+<li>First general count did not enforce "HbA1c after first metformin" and returned 72 instead of 66; added a dedicated <code>research_count</code>.</li>
+<li>First bad-input script read the wrong date and printed 6.1 instead of 7.45784; fixed with a unique date.</li>
+<li>First HTTP server shared a SQLite connection across threads and crashed; fixed with <code>check_same_thread=False</code>.</li>
+</ul>
+
+<h2>Bonus and own feature</h2>
+<ul>
+<li><b>Bonus:</b> per-patient date shifting, answer unchanged (66 -&gt; 66).</li>
+<li><b>Own feature:</b> complementary suppression plus a subtraction attacker and a query log/budget, so the "several queries reveal one person" part is code, not only a paragraph.</li>
+</ul>
+</body>
+</html>

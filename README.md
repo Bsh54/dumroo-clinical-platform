@@ -6,6 +6,10 @@ research question through a query API.
 
 **Answer on the provided data: 66 patients.**
 
+Demo video: https://files.catbox.moe/w2rry3.mp4
+
+One-page note: `docs/ONE-PAGE.pdf` (also `docs/ONE-PAGE.md`).
+
 ## Quick start
 
 Requirements: Python 3.10 or newer. No third-party packages.
