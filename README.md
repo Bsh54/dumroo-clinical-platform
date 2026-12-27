@@ -61,6 +61,35 @@ On the provided data:
   - 1,249 exact duplicates
   - 281 eGFR rows in `mL/min` with no height/weight to convert them
 
+### Research answer and sensitivity
+
+215 patients have metformin, all adults and all type 2 diabetes. 206 have an
+HbA1c after the first metformin date; 66 of them have at least one value above
+5.7 %. Four patients had a high HbA1c only on the same day and are excluded by
+the "later day" rule.
+
+| Variant | Patients |
+|---|---:|
+| Base (strictly later day, > 5.7, age 18+) | 66 |
+| Same-day HbA1c included | 70 |
+| HbA1c >= 5.7 instead of > 5.7 | 68 |
+| Age 16+ instead of 18+ | 66 |
+| Type 2 diabetes diagnosis before first metformin | 66 |
+| Any HbA1c after first metformin (no threshold) | 206 |
+| No age filter | 66 |
+| Patients with metformin | 215 |
+| Patients with type 2 diabetes | 382 |
+
+The answer is stable on age and on the diagnosis date. The two rules that move
+it are the "strictly later day" rule (4 patients) and the strict `> 5.7`
+threshold (2 patients).
+
+Quasi-identifier check: on the 66 patients, grouping by gender, race,
+ethnicity and 10-year age band gives 23 equivalence classes, the smallest with
+1 patient and 19 classes below k = 5. The API releases counts only, not
+records, and refuses counts below 10; this table is the risk if record-level
+data were ever released.
+
 ### 2. Normalization
 
 - **Dates**: every date becomes `YYYY-MM-DD`. Timestamps are cut to their

@@ -71,7 +71,14 @@ def main() -> int:
     print("\n[2/3] Answering the research question...")
     api = QueryAPI(db_path, min_cell=args.min_cell)
     answer = api.research_answer()
+    sensitivity = api.sensitivity()
+    quasi = api.quasi_identifier_report()
     print(f"      ANSWER = {answer} patients")
+    print(f"      sensitivity: same-day included = {sensitivity.get('same_day_included')}, "
+          f"A1c >= 5.7 = {sensitivity.get('a1c_at_least_5_7')}")
+    print(f"      quasi-identifiers: {quasi.get('classes')} classes, "
+          f"smallest = {quasi.get('min_class_size')}, "
+          f"below k={quasi.get('k')}: {quasi.get('classes_below_k')}")
     api.close()
 
     shifted_answer = None
@@ -87,7 +94,15 @@ def main() -> int:
     else:
         print("\n[3/3] Date shifting skipped (use --shift-dates to test it).")
 
-    report_path = write_report(args.out, stats, answer, shifted_answer, input_hashes=input_hashes)
+    report_path = write_report(
+        args.out,
+        stats,
+        answer,
+        shifted_answer,
+        input_hashes=input_hashes,
+        sensitivity=sensitivity,
+        quasi_identifiers=quasi,
+    )
     print(f"\nReport: {report_path}")
     print(f"Store:  {os.path.abspath(db_path)}")
     print(f"Total time: {time.time() - t0:.1f}s")

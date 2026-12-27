@@ -11,7 +11,7 @@ import json
 import sqlite3
 from datetime import datetime, timezone
 
-from .privacy import suppress_partition
+from .privacy import k_anonymity_report, suppress_partition
 
 
 class BudgetExceeded(Exception):
@@ -84,6 +84,103 @@ class QueryAPI:
         """
         row = self.conn.execute(sql).fetchone()
         return int(row["n"])
+
+    def sensitivity(self) -> dict:
+        """How the answer moves when a rule is changed.
+
+        This is a robustness table, not a different answer.  It shows which
+        choices matter (same-day, >= 5.7) and which do not (age 16 vs 18).
+        """
+        base = """
+        WITH first_met AS (
+            SELECT patient_id, MIN(start_date) AS first_date
+            FROM medications WHERE generic = 'metformin' GROUP BY patient_id
+        ),
+        t2d AS (SELECT DISTINCT patient_id FROM conditions WHERE code = '44054006'),
+        a1c AS (
+            SELECT DISTINCT o.patient_id
+            FROM observations o JOIN first_met fm ON fm.patient_id = o.patient_id
+            WHERE o.code = '4548-4' AND o.value > 5.7 AND o.date > fm.first_date
+        )
+        SELECT COUNT(*) AS n
+        FROM patients p
+        JOIN first_met fm ON fm.patient_id = p.patient_id
+        JOIN t2d t ON t.patient_id = p.patient_id
+        JOIN a1c a ON a.patient_id = p.patient_id
+        WHERE (
+            CAST(strftime('%Y', fm.first_date) AS INTEGER)
+            - CAST(strftime('%Y', p.birth_date) AS INTEGER)
+            - (strftime('%m-%d', fm.first_date) < strftime('%m-%d', p.birth_date))
+        ) >= 18
+        """
+
+        def scalar(sql: str) -> int:
+            return int(self.conn.execute(sql).fetchone()["n"])
+
+        variants = {
+            "base": scalar(base),
+            "same_day_included": scalar(base.replace("o.date > fm.first_date", "o.date >= fm.first_date")),
+            "a1c_at_least_5_7": scalar(base.replace("o.value > 5.7", "o.value >= 5.7")),
+            "age_at_least_16": scalar(base.replace(") >= 18", ") >= 16")),
+            "t2d_before_metformin": scalar(
+                base.replace(
+                    "t2d AS (SELECT DISTINCT patient_id FROM conditions WHERE code = '44054006')",
+                    "t2d AS (SELECT DISTINCT c.patient_id FROM conditions c JOIN first_met fm2 ON fm2.patient_id = c.patient_id WHERE c.code = '44054006' AND c.start_date <= fm2.first_date)",
+                )
+            ),
+            "any_a1c_after": scalar(base.replace("AND o.value > 5.7 ", "")),
+            "no_age_filter": scalar(
+                base.replace(
+                    "WHERE (\n            CAST(strftime('%Y', fm.first_date) AS INTEGER)\n            - CAST(strftime('%Y', p.birth_date) AS INTEGER)\n            - (strftime('%m-%d', fm.first_date) < strftime('%m-%d', p.birth_date))\n        ) >= 18",
+                    "",
+                )
+            ),
+            "metformin_patients": int(
+                self.conn.execute(
+                    "SELECT COUNT(DISTINCT patient_id) AS n FROM medications WHERE generic = 'metformin'"
+                ).fetchone()["n"]
+            ),
+            "t2d_patients": int(
+                self.conn.execute(
+                    "SELECT COUNT(DISTINCT patient_id) AS n FROM conditions WHERE code = '44054006'"
+                ).fetchone()["n"]
+            ),
+        }
+        return variants
+
+    def quasi_identifier_report(self) -> dict:
+        """k-anonymity view of the 66 patients on simple quasi-identifiers.
+
+        We release counts only, not records.  This table shows what the
+        re-identification risk would be if record-level data were released.
+        """
+        sql = """
+        WITH first_met AS (
+            SELECT patient_id, MIN(start_date) AS first_date
+            FROM medications WHERE generic = 'metformin' GROUP BY patient_id
+        ),
+        t2d AS (SELECT DISTINCT patient_id FROM conditions WHERE code = '44054006'),
+        a1c AS (
+            SELECT DISTINCT o.patient_id
+            FROM observations o JOIN first_met fm ON fm.patient_id = o.patient_id
+            WHERE o.code = '4548-4' AND o.value > 5.7 AND o.date > fm.first_date
+        )
+        SELECT p.gender, p.race, p.ethnicity,
+            (CAST(strftime('%Y', fm.first_date) AS INTEGER)
+             - CAST(strftime('%Y', p.birth_date) AS INTEGER)
+             - (strftime('%m-%d', fm.first_date) < strftime('%m-%d', p.birth_date))) AS age
+        FROM patients p
+        JOIN first_met fm ON fm.patient_id = p.patient_id
+        JOIN t2d t ON t.patient_id = p.patient_id
+        JOIN a1c a ON a.patient_id = p.patient_id
+        WHERE (CAST(strftime('%Y', fm.first_date) AS INTEGER)
+               - CAST(strftime('%Y', p.birth_date) AS INTEGER)
+               - (strftime('%m-%d', fm.first_date) < strftime('%m-%d', p.birth_date))) >= 18
+        """
+        rows = [dict(r) for r in self.conn.execute(sql).fetchall()]
+        for r in rows:
+            r["age_band"] = f"{(int(r['age']) // 10) * 10}-{(int(r['age']) // 10) * 10 + 9}"
+        return k_anonymity_report(rows, ["gender", "race", "ethnicity", "age_band"], k=5)
 
     def research_count(
         self,

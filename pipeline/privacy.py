@@ -110,3 +110,25 @@ def differencing_risk(base: int, part: int, min_cell: int = 10) -> dict:
     """If base and part are published, the complement is base - part."""
     complement = base - part
     return {"base": base, "part": part, "complement": complement, "risky": complement < min_cell}
+
+
+def k_anonymity_report(rows: list[dict], key_fields: list[str], k: int = 5) -> dict:
+    """Group records by quasi-identifiers and report the equivalence classes.
+
+    A record is k-anonymous if its class has at least k records.  This is the
+    classic Sweeney definition; it is a useful check before releasing record
+    level data, even when the API only releases counts.
+    """
+    from collections import Counter
+
+    classes = Counter(tuple(r.get(f) for f in key_fields) for r in rows)
+    sizes = sorted(classes.values())
+    return {
+        "quasi_identifiers": key_fields,
+        "records": len(rows),
+        "classes": len(classes),
+        "min_class_size": sizes[0] if sizes else 0,
+        "classes_below_k": sum(1 for v in sizes if v < k),
+        "k": k,
+        "class_sizes": sizes,
+    }

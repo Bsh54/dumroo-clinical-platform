@@ -70,6 +70,25 @@ class RealDataTests(unittest.TestCase):
         self.assertTrue(out["nonhispanic"]["suppressed"])
         api.close()
 
+    def test_sensitivity_table(self):
+        api = QueryAPI(self.db, min_cell=10)
+        s = api.sensitivity()
+        self.assertEqual(s["base"], 66)
+        self.assertEqual(s["same_day_included"], 70)
+        self.assertEqual(s["a1c_at_least_5_7"], 68)
+        self.assertEqual(s["metformin_patients"], 215)
+        self.assertEqual(s["t2d_patients"], 382)
+        api.close()
+
+    def test_quasi_identifier_report(self):
+        api = QueryAPI(self.db, min_cell=10)
+        q = api.quasi_identifier_report()
+        self.assertEqual(q["records"], 66)
+        self.assertEqual(q["classes"], 23)
+        self.assertEqual(q["min_class_size"], 1)
+        self.assertEqual(q["classes_below_k"], 19)
+        api.close()
+
     def test_no_original_identifiers_in_patients_table(self):
         import csv
         import sqlite3

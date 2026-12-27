@@ -40,6 +40,11 @@ HbA1c after the first metformin date; 66 of them have at least one value above
 5.7 %. Four patients had a high HbA1c only on the same day and are excluded by
 the "later day" rule.
 
+Sensitivity: same-day included 70, HbA1c >= 5.7 68, age 16+ 66, type 2
+diabetes before metformin 66, any HbA1c after 206. Quasi-identifiers (gender,
+race, ethnicity, 10-year age band) give 23 classes on the 66 patients, smallest
+1; the API releases counts only.
+
 ## Bad inputs and how the pipeline responds
 
 | Bad input | Response |

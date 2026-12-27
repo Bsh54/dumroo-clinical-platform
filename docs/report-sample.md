@@ -1,12 +1,28 @@
 # Dumroo Hackathon 3: pipeline report
 
-Generated: 2026-12-27T14:35:58.366109+00:00
+Generated: 2026-12-27T15:09:51.445293+00:00
 
 ## Research answer
 
 **66 patients**
 
-After per-patient date shifting: **66 patients** (unchanged)
+## Sensitivity of the answer
+
+| Variant | Patients |
+|---|---:|
+| base | 66 |
+| same_day_included | 70 |
+| a1c_at_least_5_7 | 68 |
+| age_at_least_16 | 66 |
+| t2d_before_metformin | 66 |
+| any_a1c_after | 206 |
+| no_age_filter | 66 |
+| metformin_patients | 215 |
+| t2d_patients | 382 |
+
+## Quasi-identifier check
+
+66 patients, 23 equivalence classes on gender, race, ethnicity, age_band; smallest class = 1, classes below k=5: 19. The API releases counts only, not records.
 
 ## Files
 
@@ -16,6 +32,15 @@ After per-patient date shifting: **66 patients** (unchanged)
 | conditions.csv | 35874 | 35874 | 0 |
 | medications.csv | 371210 | 371140 | 70 |
 | observations.csv | 1480409 | 1478879 | 1530 |
+
+## Input SHA-256
+
+| File | SHA-256 |
+|---|---|
+| patients.csv | `74d1c883ff5642b615709c3c5baae3772904840cd98f17317026ca424e8bfac3` |
+| conditions.csv | `f2bf7d3ac48c8ef13ba24d3ab27eb6a2936e1ef117d458b6ac75af5dc2122203` |
+| medications.csv | `24b77210359a7a68fdb040913c701d3500d7fce6902770d707160409345764c1` |
+| observations.csv | `ef55fdfdb58fa4c7320bc335daba41ebde87c5891d544fac6c8d85642f5ab8d7` |
 
 ## Rejections by reason
 

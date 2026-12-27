@@ -14,6 +14,8 @@ def write_report(
     shifted_answer: int | None = None,
     query_log: list[dict] | None = None,
     input_hashes: dict[str, str] | None = None,
+    sensitivity: dict | None = None,
+    quasi_identifiers: dict | None = None,
 ) -> str:
     os.makedirs(out_dir, exist_ok=True)
     report = {
@@ -24,6 +26,8 @@ def write_report(
             None if shifted_answer is None else shifted_answer == answer
         ),
         "input_sha256": input_hashes or {},
+        "sensitivity": sensitivity or {},
+        "quasi_identifier_report": quasi_identifiers or {},
         "files": stats["files"],
         "reject_reasons": stats["reject_reasons"],
         "blanks": stats["blanks"],
@@ -49,6 +53,27 @@ def write_report(
         lines.append(
             f"After per-patient date shifting: **{shifted_answer} patients** "
             f"({'unchanged' if shifted_answer == answer else 'CHANGED'})"
+        )
+        lines.append("")
+    if sensitivity:
+        lines.append("## Sensitivity of the answer")
+        lines.append("")
+        lines.append("| Variant | Patients |")
+        lines.append("|---|---:|")
+        for name, n in sensitivity.items():
+            lines.append(f"| {name} | {n} |")
+        lines.append("")
+    if quasi_identifiers:
+        lines.append("## Quasi-identifier check")
+        lines.append("")
+        lines.append(
+            f"{quasi_identifiers.get('records', 0)} patients, "
+            f"{quasi_identifiers.get('classes', 0)} equivalence classes on "
+            f"{', '.join(quasi_identifiers.get('quasi_identifiers', []))}; "
+            f"smallest class = {quasi_identifiers.get('min_class_size', 0)}, "
+            f"classes below k={quasi_identifiers.get('k', 5)}: "
+            f"{quasi_identifiers.get('classes_below_k', 0)}. "
+            "The API releases counts only, not records."
         )
         lines.append("")
     lines.append("## Files")

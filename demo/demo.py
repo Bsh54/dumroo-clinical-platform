@@ -40,6 +40,12 @@ def main() -> int:
     print("By race:  ", api.research_counts_by("race"))
     print("By ethnicity:", api.research_counts_by("ethnicity"))
 
+    line("2b. Sensitivity of the answer")
+    print(api.sensitivity())
+
+    line("2c. Quasi-identifier check")
+    print(api.quasi_identifier_report())
+
     line("3. Small-cell suppression")
     print("age >= 50:", api.research_count(age_min=50))
 
