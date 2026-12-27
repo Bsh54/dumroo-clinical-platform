@@ -223,8 +223,8 @@ tests/
   test_pipeline.py         unit tests
   make_bad_inputs.py       bad-input demo
   tiny_data/               small reusable fixture
-  other_targets/           external Synthea sample
 demo/demo.py               terminal demo
+demo/demo.mp4              recorded demo
 docs/
   ONE-PAGE.md / .pdf       one-page design note
   ARCHITECTURE.md          modules, schema and data flow
@@ -235,24 +235,22 @@ pyproject.toml
 LICENSE
 ```
 
-## Other cohorts and targets
+## Validation
 
-The cohort is configurable. The default is the Problem 3 question. A second
-example on the same data:
+| Target | Patients | Answer | Time |
+|---|---:|---:|---:|
+| Provided data, default cohort | 3,539 | 66 | ~90 s |
+| Provided data, lisinopril + hypertension | 3,539 | 297 | ~90 s |
+| External Synthea sample | 14,686 | 187 | ~3.5 min |
+| Tiny fixture | 3 | 1 | <1 s |
+
+The cohort is configurable. Example:
 
 ```bash
 python run.py --data data --out out --drug lisinopril --condition 59621000 --lab 4548-4 --lab-min 5.7
 ```
 
-That answers: patients 18+ at first lisinopril, with hypertension (SNOMED
-59621000), and at least one HbA1c above 5.7 on a later day. Answer: **297**.
 The same question can be passed as a JSON file with `--spec`.
-
-The pipeline was also run on an external Synthea sample from Hugging Face
-(`george-essam-ai/synthea-healthcare-dataset`): 14,686 patients, 161,014
-conditions, 530,681 medications and 2,490,591 observations. It completed in
-about 3.5 minutes and answered the default question with **187** patients.
-The tiny fixture in `tests/tiny_data` answers 1.
 
 ## What we left out and why
 
