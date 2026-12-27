@@ -148,10 +148,6 @@ demo/
   demo.mp4                 recorded demo
 docs/
   ONE-PAGE.pdf             one-page design note
-videos/dumroo-demo/
-  script.md                narration
-  scenes.js                explainroo scenes
-  video.json               voice, captions, size
 ```
 
 ## Validation
