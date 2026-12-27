@@ -1,0 +1,162 @@
+rxcui,generic_name,source
+1000126,medroxyprogesterone,rxnorm
+1014676,cetirizine,rxnorm
+1014678,cetirizine,rxnorm
+1043400,acetaminophen / dextromethorphan / doxylamine,rxnorm
+1049221,acetaminophen / oxycodone,rxnorm
+1049630,diphenhydramine,rxnorm
+1049635,acetaminophen / oxycodone,rxnorm
+105078,penicillin g,manual
+105585,methotrexate,rxnorm
+106258,hydrocortisone,rxnorm
+106892,"insulin isophane / insulin, regular, human",rxnorm
+1091392,methylphenidate,rxnorm
+1094107,phenazopyridine,rxnorm
+1100184,donepezil,rxnorm
+1114085,zoledronic acid,rxnorm
+1190795,atropine,rxnorm
+1234995,rocuronium,rxnorm
+1359133,ethinyl estradiol / ferrous fumarate / norethindrone,rxnorm
+1362805,calcium carbonate / cholecalciferol / vitamin K,rxnorm
+1363309,chlorpheniramine,rxnorm
+1366343,levonorgestrel,manual
+1367439,ethinyl estradiol / etonogestrel,rxnorm
+1373463,canagliflozin,rxnorm
+141918,terfenadine,rxnorm
+1534809,ethinyl estradiol / norelgestromin,rxnorm
+1599803,donepezil / memantine,rxnorm
+1601380,palbociclib,rxnorm
+1605257,levonorgestrel,rxnorm
+1650142,doxycycline,rxnorm
+1652673,doxycycline,rxnorm
+1656354,sacubitril / valsartan,rxnorm
+1659149,piperacillin / tazobactam,rxnorm
+1659263,heparin,rxnorm
+1660014,epinephrine,rxnorm
+1665227,ciprofloxacin,manual
+1719286,furosemide,rxnorm
+1723208,alfentanil,manual
+1729584,remifentanil,rxnorm
+1732136,morphine,rxnorm
+1732186,epirubicin,rxnorm
+1734340,etoposide,rxnorm
+1734919,cyclophosphamide,rxnorm
+1735006,fentanyl,rxnorm
+1736776,oxaliplatin,rxnorm
+1736854,cisplatin,rxnorm
+1740467,ondansetron,rxnorm
+1790099,doxorubicin,rxnorm
+1803932,leucovorin,rxnorm
+1804799,alteplase,rxnorm
+1808217,propofol,rxnorm
+1809104,sufentanil,rxnorm
+1856546,levonorgestrel,rxnorm
+1860154,oxycodone,rxnorm
+1860480,docetaxel,rxnorm
+1870230,epinephrine,rxnorm
+1873983,ribociclib,rxnorm
+1940648,neratinib,rxnorm
+1946840,abemaciclib,rxnorm
+197319,allopurinol,rxnorm
+197361,amlodipine,rxnorm
+197378,astemizole,rxnorm
+197541,colchicine,rxnorm
+197591,diazepam,rxnorm
+197604,digoxin,rxnorm
+198014,naproxen,rxnorm
+198031,nicotine,rxnorm
+198240,tamoxifen,rxnorm
+198405,ibuprofen,rxnorm
+198767,pancreatin,manual
+200033,carvedilol,rxnorm
+200064,letrozole,rxnorm
+2001499,vitamin B12,rxnorm
+204892,clonazepam,rxnorm
+205532,dornase alfa,rxnorm
+205923,epoetin alfa,rxnorm
+2119714,hyaluronidase / trastuzumab,rxnorm
+2123111,albuterol,rxnorm
+235389,mestranol / norethynodrel,rxnorm
+241834,cyclosporine,rxnorm
+243670,aspirin,rxnorm
+259255,atorvastatin,rxnorm
+308136,amlodipine,rxnorm
+308182,amoxicillin,rxnorm
+308192,amoxicillin,rxnorm
+308971,carbamazepine,rxnorm
+309043,cefaclor,rxnorm
+309045,cefaclor,rxnorm
+309097,cefuroxime,rxnorm
+309362,clopidogrel,rxnorm
+309845,diazepam,rxnorm
+310261,exemestane,rxnorm
+310325,ferrous sulfate,rxnorm
+310385,fluoxetine,rxnorm
+310436,galantamine,rxnorm
+310798,hydrochlorothiazide,rxnorm
+310965,ibuprofen,rxnorm
+311372,loratadine,rxnorm
+311700,midazolam,rxnorm
+311989,nitrofurantoin,rxnorm
+311995,nitrofurantoin,rxnorm
+312615,prednisone,rxnorm
+312617,prednisone,rxnorm
+312938,sertraline,rxnorm
+312961,simvastatin,rxnorm
+313002,sodium chloride,rxnorm
+313185,tacrine,rxnorm
+313782,acetaminophen,rxnorm
+313820,acetaminophen,rxnorm
+313988,furosemide,rxnorm
+314076,lisinopril,rxnorm
+314077,lisinopril,rxnorm
+314231,simvastatin,rxnorm
+389221,etonogestrel,rxnorm
+477045,chlorpheniramine,rxnorm
+483438,pregabalin,rxnorm
+542347,isoflurane,rxnorm
+562251,amoxicillin / clavulanate,rxnorm
+562366,desflurane,rxnorm
+583214,paclitaxel,rxnorm
+596926,duloxetine,rxnorm
+608139,atomoxetine,rxnorm
+665078,loratadine,rxnorm
+705129,nitroglycerin,rxnorm
+727762,fulvestrant,rxnorm
+748856,drospirenone / ethinyl estradiol,rxnorm
+748879,ethinyl estradiol / levonorgestrel,rxnorm
+748962,norethindrone,rxnorm
+749762,ethinyl estradiol / levonorgestrel,manual
+749785,ethinyl estradiol / norgestimate,rxnorm
+749882,mestranol / norethindrone,manual
+751905,ethinyl estradiol / norgestimate,rxnorm
+752899,leuprolide,rxnorm
+757594,norethindrone,manual
+789980,ampicillin,rxnorm
+807283,levonorgestrel,rxnorm
+831533,norethindrone,rxnorm
+833036,acetaminophen / hydrocodone,rxnorm
+833135,milnacipran,rxnorm
+834061,penicillin V,rxnorm
+834102,penicillin V,rxnorm
+834357,amiodarone,rxnorm
+849574,naproxen,rxnorm
+855332,warfarin,rxnorm
+856980,acetaminophen / hydrocodone,rxnorm
+856987,acetaminophen / hydrocodone,rxnorm
+857005,acetaminophen / hydrocodone,rxnorm
+860975,metformin,rxnorm
+861467,meperidine,rxnorm
+865098,insulin lispro,rxnorm
+895994,fluticasone,rxnorm
+896209,fluticasone / salmeterol,rxnorm
+897122,liraglutide,rxnorm
+897718,verapamil,rxnorm
+904419,alendronate,rxnorm
+966222,levothyroxine,rxnorm
+978950,dienogest / estradiol,rxnorm
+979492,losartan,rxnorm
+996740,memantine,rxnorm
+997223,donepezil,rxnorm
+997488,fexofenadine,rxnorm
+997501,fexofenadine,rxnorm

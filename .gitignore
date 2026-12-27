@@ -1,0 +1,7 @@
+/data/
+/out/
+tests/bad_inputs_data/
+tests/bad_inputs_out/
+tests/tiny_out/
+__pycache__/
+*.pyc

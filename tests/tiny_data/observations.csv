@@ -1,0 +1,4 @@
+DATE,PATIENT,ENCOUNTER,CODE,DESCRIPTION,VALUE,UNITS,TYPE
+2020-06-01T00:00:00Z,p1,e1,4548-4,Hemoglobin A1c/Hemoglobin.total in Blood,7.2,%,numeric
+2020-01-01T00:00:00Z,p2,e2,4548-4,Hemoglobin A1c/Hemoglobin.total in Blood,7.2,%,numeric
+2020-06-01T00:00:00Z,p3,e3,4548-4,Hemoglobin A1c/Hemoglobin.total in Blood,7.2,%,numeric
