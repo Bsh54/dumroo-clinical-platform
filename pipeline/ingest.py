@@ -40,11 +40,39 @@ def _blank_counts(row: dict[str, str], counter: Counter) -> None:
             counter[key] += 1
 
 
+def _reader_with_index(fh, columns: list[str]):
+    reader = csv.reader(fh)
+    header = next(reader)
+    index = {name: header.index(name) if name in header else None for name in columns}
+    return reader, header, index
+
+
+def _cell(row: list[str], index: dict[str, int | None], name: str) -> str:
+    position = index.get(name)
+    return row[position] if position is not None and position < len(row) else ""
+
+
+def _blank_counts_list(row: list[str], header: list[str], counter: Counter) -> None:
+    for position, value in enumerate(row):
+        if (value is None or value.strip() == "") and position < len(header):
+            counter[header[position]] += 1
+
+
 def _latest_before(series: list[tuple[date, float]], day: date) -> float | None:
     if not series:
         return None
     before = [value for d, value in series if d <= day]
     return before[-1] if before else series[0][1]
+
+
+def _cached_id(salt: str, prefix: str, raw: str, cache: dict[str, str]) -> str | None:
+    if not raw:
+        return None
+    value = cache.get(raw)
+    if value is None:
+        value = stable_id(salt, prefix, raw)
+        cache[raw] = value
+    return value
 
 
 class RejectLog:
@@ -126,7 +154,7 @@ def _ingest_patients(conn, data_dir, salt, shift_dates, stats, reject) -> dict[s
     return patients
 
 
-def _ingest_conditions(conn, data_dir, patients, salt, stats, reject) -> None:
+def _ingest_conditions(conn, data_dir, patients, salt, stats, reject, encounter_cache) -> None:
     counts = Counter()
     path = os.path.join(data_dir, "conditions.csv")
     with open(path, newline="", encoding="utf-8") as fh:
@@ -175,7 +203,7 @@ def _ingest_conditions(conn, data_dir, patients, salt, stats, reject) -> None:
                     str(_shift(stop, offset)) if stop else None,
                     code,
                     (row.get("DESCRIPTION") or "").strip() or None,
-                    stable_id(salt, "E", raw_enc) if raw_enc else None,
+                    _cached_id(salt, "E", raw_enc, encounter_cache),
                 )
             )
             if len(batch) >= 10000:
@@ -194,7 +222,7 @@ def _ingest_conditions(conn, data_dir, patients, salt, stats, reject) -> None:
     stats["files"]["conditions"] = dict(counts)
 
 
-def _ingest_medications(conn, data_dir, patients, salt, stats, reject, generic_map) -> None:
+def _ingest_medications(conn, data_dir, patients, salt, stats, reject, generic_map, encounter_cache, payer_cache) -> None:
     counts = Counter()
     path = os.path.join(data_dir, "medications.csv")
     with open(path, newline="", encoding="utf-8") as fh:
@@ -250,8 +278,8 @@ def _ingest_medications(conn, data_dir, patients, salt, stats, reject, generic_m
                     code,
                     generic,
                     description or None,
-                    stable_id(salt, "PAY", raw_payer) if raw_payer else None,
-                    stable_id(salt, "E", raw_enc) if raw_enc else None,
+                    _cached_id(salt, "PAY", raw_payer, payer_cache),
+                    _cached_id(salt, "E", raw_enc, encounter_cache),
                 )
             )
             if len(batch) >= 10000:
@@ -276,20 +304,21 @@ def _scan_observations(data_dir, patients):
     weight_series: dict[str, list[tuple[date, float]]] = defaultdict(list)
     path = os.path.join(data_dir, "observations.csv")
     with open(path, newline="", encoding="utf-8") as fh:
-        for row in csv.DictReader(fh):
-            raw_id = (row.get("PATIENT") or "").strip()
+        reader, header, index = _reader_with_index(fh, ["PATIENT", "CODE", "UNITS", "DATE", "VALUE"])
+        for row in reader:
+            raw_id = _cell(row, index, "PATIENT").strip()
             if raw_id not in patients:
                 continue
-            code = (row.get("CODE") or "").strip()
-            unit = (row.get("UNITS") or "").strip()
+            code = _cell(row, index, "CODE").strip()
+            unit = _cell(row, index, "UNITS").strip()
             if unit:
                 units_by_code[code][unit] += 1
             if code in (HEIGHT_CODE, WEIGHT_CODE):
                 try:
-                    day = parse_date(row.get("DATE"))
+                    day = parse_date(_cell(row, index, "DATE"))
                 except ValueError:
                     continue
-                value = safe_float(row.get("VALUE"))
+                value = safe_float(_cell(row, index, "VALUE"))
                 if day is None or value is None:
                     continue
                 target = height_series if code == HEIGHT_CODE else weight_series
@@ -302,60 +331,63 @@ def _scan_observations(data_dir, patients):
 
 
 def _ingest_observations(
-    conn, data_dir, patients, salt, stats, reject, units_by_code, height_series, weight_series
+    conn, data_dir, patients, salt, stats, reject, units_by_code, height_series, weight_series, encounter_cache
 ) -> None:
     canonical = canonical_units(units_by_code)
     counts = Counter()
     path = os.path.join(data_dir, "observations.csv")
     with open(path, newline="", encoding="utf-8") as fh:
+        reader, header, index = _reader_with_index(
+            fh, ["DATE", "PATIENT", "ENCOUNTER", "CODE", "DESCRIPTION", "VALUE", "UNITS", "TYPE"]
+        )
         batch = []
         seen: set[bytes] = set()
-        for row_number, row in enumerate(csv.DictReader(fh), start=2):
+        for row_number, row in enumerate(reader, start=2):
             counts["rows"] += 1
-            _blank_counts(row, stats["blanks"]["observations"])
-            raw_id = (row.get("PATIENT") or "").strip()
+            _blank_counts_list(row, header, stats["blanks"]["observations"])
+            raw_id = _cell(row, index, "PATIENT").strip()
             if raw_id not in patients:
-                reject.add("observations", row_number, "unknown_patient", raw_id, row)
+                reject.add("observations", row_number, "unknown_patient", raw_id, dict(zip(header, row)))
                 continue
-            code = (row.get("CODE") or "").strip()
+            code = _cell(row, index, "CODE").strip()
             if not code:
-                reject.add("observations", row_number, "missing_code", "CODE is blank", row)
+                reject.add("observations", row_number, "missing_code", "CODE is blank", dict(zip(header, row)))
                 continue
             try:
-                day = parse_date(row.get("DATE"))
+                day = parse_date(_cell(row, index, "DATE"))
             except ValueError:
-                reject.add("observations", row_number, "invalid_date", row.get("DATE", ""), row)
+                reject.add("observations", row_number, "invalid_date", _cell(row, index, "DATE"), dict(zip(header, row)))
                 continue
             if day is None:
-                reject.add("observations", row_number, "missing_date", "DATE is blank", row)
+                reject.add("observations", row_number, "missing_date", "DATE is blank", dict(zip(header, row)))
                 continue
-            digest = _raw_hash(list(row.values()))
+            digest = _raw_hash(row)
             if digest in seen:
-                reject.add("observations", row_number, "duplicate", "exact duplicate of an earlier row", row)
+                reject.add("observations", row_number, "duplicate", "exact duplicate of an earlier row", dict(zip(header, row)))
                 continue
             seen.add(digest)
 
-            value_raw = (row.get("VALUE") or "").strip()
-            unit = (row.get("UNITS") or "").strip()
-            typ = (row.get("TYPE") or "").strip().lower()
-            raw_enc = (row.get("ENCOUNTER") or "").strip()
-            encounter_id = stable_id(salt, "E", raw_enc) if raw_enc else None
+            value_raw = _cell(row, index, "VALUE").strip()
+            unit = _cell(row, index, "UNITS").strip()
+            typ = _cell(row, index, "TYPE").strip().lower()
+            raw_enc = _cell(row, index, "ENCOUNTER").strip()
+            encounter_id = _cached_id(salt, "E", raw_enc, encounter_cache)
             value = safe_float(value_raw)
             if not typ:
                 typ = "numeric" if value is not None else "text"
 
             if typ == "numeric":
                 if value_raw == "":
-                    reject.add("observations", row_number, "missing_value", "VALUE is blank", row)
+                    reject.add("observations", row_number, "missing_value", "VALUE is blank", dict(zip(header, row)))
                     continue
                 if value is None:
-                    reject.add("observations", row_number, "non_numeric_value", value_raw, row)
+                    reject.add("observations", row_number, "non_numeric_value", value_raw, dict(zip(header, row)))
                     continue
                 if value < 0 and code not in NEGATIVE_OK_CODES:
-                    reject.add("observations", row_number, "negative_value", value_raw, row)
+                    reject.add("observations", row_number, "negative_value", value_raw, dict(zip(header, row)))
                     continue
                 if not unit:
-                    reject.add("observations", row_number, "missing_unit", "numeric value without unit", row)
+                    reject.add("observations", row_number, "missing_unit", "numeric value without unit", dict(zip(header, row)))
                     continue
                 height = _latest_before(height_series.get(raw_id, []), day)
                 weight = _latest_before(weight_series.get(raw_id, []), day)
@@ -364,7 +396,7 @@ def _ingest_observations(
                         code, value, unit, canonical.get(code, unit), height, weight
                     )
                 except UnitError as exc:
-                    reject.add("observations", row_number, exc.reason, exc.detail, row)
+                    reject.add("observations", row_number, exc.reason, exc.detail, dict(zip(header, row)))
                     continue
                 if method:
                     stats["unit_conversions"][code][f"{unit}->{unit_out} ({method})"] += 1
@@ -374,7 +406,7 @@ def _ingest_observations(
                         patients[raw_id]["patient_id"],
                         str(_shift(day, offset)),
                         code,
-                        (row.get("DESCRIPTION") or "").strip() or None,
+                        _cell(row, index, "DESCRIPTION").strip() or None,
                         converted,
                         None,
                         unit_out,
@@ -389,7 +421,7 @@ def _ingest_observations(
                         patients[raw_id]["patient_id"],
                         str(_shift(day, offset)),
                         code,
-                        (row.get("DESCRIPTION") or "").strip() or None,
+                        _cell(row, index, "DESCRIPTION").strip() or None,
                         None,
                         value_raw,
                         unit or None,
@@ -397,7 +429,7 @@ def _ingest_observations(
                         encounter_id,
                     )
                 )
-            if len(batch) >= 10000:
+            if len(batch) >= 50000:
                 conn.executemany(
                     "INSERT INTO observations(patient_id, date, code, description, value, value_text, unit, type, encounter_id) VALUES (?,?,?,?,?,?,?,?,?)",
                     batch,
@@ -462,11 +494,13 @@ def ingest(
     generic_map = load_generic_map()
 
     patients = _ingest_patients(conn, data_dir, salt, shift_dates, stats, reject)
-    _ingest_conditions(conn, data_dir, patients, salt, stats, reject)
-    _ingest_medications(conn, data_dir, patients, salt, stats, reject, generic_map)
+    encounter_cache: dict[str, str] = {}
+    payer_cache: dict[str, str] = {}
+    _ingest_conditions(conn, data_dir, patients, salt, stats, reject, encounter_cache)
+    _ingest_medications(conn, data_dir, patients, salt, stats, reject, generic_map, encounter_cache, payer_cache)
     units_by_code, height_series, weight_series = _scan_observations(data_dir, patients)
     _ingest_observations(
-        conn, data_dir, patients, salt, stats, reject, units_by_code, height_series, weight_series
+        conn, data_dir, patients, salt, stats, reject, units_by_code, height_series, weight_series, encounter_cache
     )
     stats["generic_conflicts"] = _generic_conflicts(data_dir, generic_map)
     stats["canonical_units"] = canonical_units(units_by_code)
