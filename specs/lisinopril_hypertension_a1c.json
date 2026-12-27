@@ -1,0 +1,12 @@
+{
+  "drug": "lisinopril",
+  "condition": "59621000",
+  "lab": "4548-4",
+  "lab_min": 5.7,
+  "lab_max": null,
+  "lab_strict": true,
+  "age_min": 18,
+  "age_max": null,
+  "same_day": false,
+  "condition_before_drug": false
+}

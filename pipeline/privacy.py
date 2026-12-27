@@ -92,7 +92,6 @@ def recover_by_differencing(
         for c in range(n_cols):
             if fill_col(c):
                 changed = True
-        # Grand total can also fill a single remaining unknown in the whole table.
         if grand_total is not None:
             unknown = [(r, c) for r in range(n_rows) for c in range(n_cols) if work[r][c] is None]
             if len(unknown) == 1:

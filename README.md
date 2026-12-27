@@ -206,18 +206,53 @@ date-shifting check and the query log.
 run.py                     one command
 api_server.py              HTTP query API
 pipeline/
+  config.py                codes, thresholds, CohortSpec
+  schema.py                SQLite tables and indexes
+  normalize.py             RxNorm generic names and unit conversions
   ingest.py                CSV -> SQLite, rules and rejection log
-  query.py                 counts, research answer, suppression, query log
-  privacy.py               complementary suppression and subtraction attacker
+  query.py                 counts, cohort answer, suppression, query log
+  privacy.py               complementary suppression, attacker, k-anonymity
   report.py                report.json and report.md
+  rejects.py               CLI to inspect rejected rows
   util.py                  dates, HMAC IDs, BSA, fallback generic names
   data/rxnorm_generic.csv  RxNorm code -> generic ingredient table
+specs/
+  metformin_t2d_a1c.json   default cohort
+  lisinopril_hypertension_a1c.json  second cohort example
 tests/
   test_pipeline.py         unit tests
   make_bad_inputs.py       bad-input demo
+  tiny_data/               small reusable fixture
+  other_targets/           external Synthea sample
 demo/demo.py               terminal demo
-docs/ONE-PAGE.md           one-page design note
+docs/
+  ONE-PAGE.md / .pdf       one-page design note
+  ARCHITECTURE.md          modules, schema and data flow
+  THREAT_MODEL.md          assets, adversaries, controls, residual risks
+  report-sample.md         generated report example
+Makefile
+pyproject.toml
+LICENSE
 ```
+
+## Other cohorts and targets
+
+The cohort is configurable. The default is the Problem 3 question. A second
+example on the same data:
+
+```bash
+python run.py --data data --out out --drug lisinopril --condition 59621000 --lab 4548-4 --lab-min 5.7
+```
+
+That answers: patients 18+ at first lisinopril, with hypertension (SNOMED
+59621000), and at least one HbA1c above 5.7 on a later day. Answer: **297**.
+The same question can be passed as a JSON file with `--spec`.
+
+The pipeline was also run on an external Synthea sample from Hugging Face
+(`george-essam-ai/synthea-healthcare-dataset`): 14,686 patients, 161,014
+conditions, 530,681 medications and 2,490,591 observations. It completed in
+about 3.5 minutes and answered the default question with **187** patients.
+The tiny fixture in `tests/tiny_data` answers 1.
 
 ## What we left out and why
 
@@ -249,3 +284,6 @@ what we changed:
   7.45784 for the converted HbA1c. Fixed with a unique date.
 - The first HTTP server used a SQLite connection from several threads and
   crashed. Fixed with `check_same_thread=False`.
+- The first version had one 600-line ingest module. Refactored into
+  `config`, `schema`, `normalize` and `ingest` so the rules are testable and
+  the cohort is configurable.

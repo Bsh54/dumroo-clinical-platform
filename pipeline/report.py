@@ -16,10 +16,12 @@ def write_report(
     input_hashes: dict[str, str] | None = None,
     sensitivity: dict | None = None,
     quasi_identifiers: dict | None = None,
+    cohort_spec: dict | None = None,
 ) -> str:
     os.makedirs(out_dir, exist_ok=True)
     report = {
         "generated_at": datetime.now(timezone.utc).isoformat(),
+        "cohort_spec": cohort_spec or {},
         "answer": answer,
         "shifted_answer": shifted_answer,
         "answer_preserved_after_date_shift": (
@@ -47,6 +49,19 @@ def write_report(
     lines.append("")
     lines.append("## Research answer")
     lines.append("")
+    if cohort_spec:
+        lines.append(
+            "Cohort: drug `{drug}`, condition `{condition}`, lab `{lab}` "
+            "with bounds [{lab_min}, {lab_max}], age >= {age_min}.".format(
+                drug=cohort_spec.get("drug"),
+                condition=cohort_spec.get("condition"),
+                lab=cohort_spec.get("lab"),
+                lab_min=cohort_spec.get("lab_min"),
+                lab_max=cohort_spec.get("lab_max"),
+                age_min=cohort_spec.get("age_min"),
+            )
+        )
+        lines.append("")
     lines.append(f"**{answer} patients**")
     lines.append("")
     if shifted_answer is not None:

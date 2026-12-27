@@ -1,8 +1,10 @@
 # Dumroo Hackathon 3: pipeline report
 
-Generated: 2026-12-27T15:09:51.445293+00:00
+Generated: 2026-12-27T15:23:41.933502+00:00
 
 ## Research answer
+
+Cohort: drug `metformin`, condition `44054006`, lab `4548-4` with bounds [5.7, None], age >= 18.
 
 **66 patients**
 
@@ -12,13 +14,13 @@ Generated: 2026-12-27T15:09:51.445293+00:00
 |---|---:|
 | base | 66 |
 | same_day_included | 70 |
-| a1c_at_least_5_7 | 68 |
-| age_at_least_16 | 66 |
-| t2d_before_metformin | 66 |
-| any_a1c_after | 206 |
+| lab_at_least_min | 68 |
+| age_min_minus_2 | 66 |
+| condition_before_drug | 66 |
+| any_lab_after | 206 |
 | no_age_filter | 66 |
-| metformin_patients | 215 |
-| t2d_patients | 382 |
+| drug_patients | 215 |
+| condition_patients | 382 |
 
 ## Quasi-identifier check
 

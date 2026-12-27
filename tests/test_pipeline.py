@@ -75,10 +75,29 @@ class RealDataTests(unittest.TestCase):
         s = api.sensitivity()
         self.assertEqual(s["base"], 66)
         self.assertEqual(s["same_day_included"], 70)
-        self.assertEqual(s["a1c_at_least_5_7"], 68)
-        self.assertEqual(s["metformin_patients"], 215)
-        self.assertEqual(s["t2d_patients"], 382)
+        self.assertEqual(s["lab_at_least_min"], 68)
+        self.assertEqual(s["drug_patients"], 215)
+        self.assertEqual(s["condition_patients"], 382)
         api.close()
+
+    def test_second_cohort(self):
+        from pipeline.config import CohortSpec
+
+        spec = CohortSpec(drug="lisinopril", condition="59621000", lab="4548-4", lab_min=5.7)
+        api = QueryAPI(self.db, min_cell=10, cohort=spec)
+        self.assertEqual(api.research_answer(), 297)
+        api.close()
+
+    def test_spec_file_round_trip(self):
+        import json
+        from pipeline.config import CohortSpec
+
+        with open(os.path.join(ROOT, "specs", "metformin_t2d_a1c.json"), encoding="utf-8") as fh:
+            spec = CohortSpec.from_dict(json.load(fh))
+        self.assertEqual(spec.drug, "metformin")
+        self.assertEqual(spec.condition, "44054006")
+        self.assertEqual(spec.lab_min, 5.7)
+        self.assertTrue(spec.lab_strict)
 
     def test_quasi_identifier_report(self):
         api = QueryAPI(self.db, min_cell=10)
