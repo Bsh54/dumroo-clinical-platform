@@ -6,7 +6,9 @@ query API.
 
 **Answer on the provided data: 66 patients.**
 
-Demo video: https://files.catbox.moe/w2rry3.mp4
+Demo video: https://files.catbox.moe/il5nc5.mp4 (4K)
+
+1080p copy: https://files.catbox.moe/86w1k3.mp4
 
 One-page note: `docs/ONE-PAGE.pdf`.
 
@@ -146,6 +148,10 @@ demo/
   demo.mp4                 recorded demo
 docs/
   ONE-PAGE.pdf             one-page design note
+videos/dumroo-demo/
+  script.md                narration
+  scenes.js                explainroo scenes
+  video.json               voice, captions, size
 ```
 
 ## Validation
