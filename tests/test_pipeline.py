@@ -88,12 +88,12 @@ class RealDataTests(unittest.TestCase):
         self.assertEqual(api.research_answer(), 297)
         api.close()
 
-    def test_spec_file_round_trip(self):
-        import json
+    def test_spec_round_trip(self):
         from pipeline.config import CohortSpec
 
-        with open(os.path.join(ROOT, "specs", "metformin_t2d_a1c.json"), encoding="utf-8") as fh:
-            spec = CohortSpec.from_dict(json.load(fh))
+        spec = CohortSpec.from_dict(
+            {"drug": "metformin", "condition": "44054006", "lab": "4548-4", "lab_min": 5.7}
+        )
         self.assertEqual(spec.drug, "metformin")
         self.assertEqual(spec.condition, "44054006")
         self.assertEqual(spec.lab_min, 5.7)

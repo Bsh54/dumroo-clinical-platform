@@ -1,9 +1,0 @@
-[project]
-name = "dumroo-clinical-platform"
-version = "1.0.0"
-description = "Mini clinical data platform: ingest, normalize, pseudonymize, query."
-requires-python = ">=3.10"
-license = { text = "MIT" }
-
-[tool.setuptools.packages.find]
-include = ["pipeline*"]
